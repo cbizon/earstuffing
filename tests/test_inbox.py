@@ -71,3 +71,25 @@ def test_state_without_hashes_falls_back_to_offsets(tmp_path):
     (item,) = inbox.collect(tmp_path)
     assert item["discussion_edited"] is False
     assert item["new_discussion"] == "Second reply."
+
+
+def test_unanswered_notes_are_listed_until_replied(tmp_path):
+    a = make_episode(tmp_path, "a")
+    (a / library.NOTES).write_text("## Note n1 (2026-12-01 08:12)\n\nFirst.\n\n"
+                                   "## Note n2 (2026-12-01 08:13)\n\nSecond.\n\n")
+    (item,) = inbox.collect(tmp_path)
+    assert item["unanswered_notes"] == ["n1", "n2"]
+    assert item["discussion_file"] is None
+
+    (a / library.DISCUSSION).write_text("## Re: note n1\n\nReply.\n")
+    (item,) = inbox.collect(tmp_path)
+    assert item["unanswered_notes"] == ["n2"]
+
+    inbox.mark_reviewed(tmp_path)
+    (item,) = inbox.collect(tmp_path)
+    assert item["unanswered_notes"] == ["n2"] and item["new_discussion"] == ""
+
+    with (a / library.DISCUSSION).open("a") as f:
+        f.write("\n## Re: note n2\n\nReply.\n")
+    inbox.mark_reviewed(tmp_path)
+    assert inbox.collect(tmp_path) == []

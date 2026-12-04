@@ -1,4 +1,5 @@
-"""What changed since the user last reviewed: new discussion replies and new episodes.
+"""What changed since the user last reviewed: new discussion replies and new episodes,
+plus voice notes that still have no reply.
 
 discussion.md files are append-only in normal use, so "seen" is stored as the byte
 length of each file at the last review, plus a hash of those bytes. A file whose seen
@@ -8,12 +9,15 @@ was edited, and is shown in full.
 
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 from earstuffing import library
 
 STATE = "inbox.json"
+NOTE_HEADING = re.compile(r"^## Note (\S+)", re.MULTILINE)
+REPLY_HEADING = re.compile(r"^## Re: note (\S+)", re.MULTILINE)
 
 
 def _state_path(data_dir: Path) -> Path:
@@ -31,8 +35,19 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def unanswered_notes(episode: Path) -> list[str]:
+    """Ids of notes in notes.md with no `## Re: note <id>` reply in discussion.md."""
+    notes = episode / library.NOTES
+    if not notes.exists():
+        return []
+    discussion = episode / library.DISCUSSION
+    replied = set(REPLY_HEADING.findall(discussion.read_text())) if discussion.exists() else set()
+    return [i for i in NOTE_HEADING.findall(notes.read_text()) if i not in replied]
+
+
 def collect(data_dir: Path) -> list[dict]:
-    """Papers with discussion added or an episode published since the last review."""
+    """Papers with discussion added or an episode published since the last review, or with
+    notes still awaiting a reply (shown until answered, whatever the review state)."""
     state = load_state(data_dir)
     reviewed_at, seen = state["reviewed_at"], state["seen_bytes"]
     # State written before hashes were recorded has no seen_sha256; trust the offsets then.
@@ -40,7 +55,8 @@ def collect(data_dir: Path) -> list[dict]:
     items = []
     for meta in sorted(library.all_metas(data_dir), key=lambda m: m["number"]):
         slug = meta["slug"]
-        discussion = library.episode_dir(data_dir, slug) / library.DISCUSSION
+        episode = library.episode_dir(data_dir, slug)
+        discussion = episode / library.DISCUSSION
         new_text, edited = "", False
         if discussion.exists():
             data = discussion.read_bytes()
@@ -50,7 +66,8 @@ def collect(data_dir: Path) -> list[dict]:
             new_text = data[offset:].decode("utf-8").strip()
         rendered = meta.get("rendered_at")
         new_episode = bool(rendered) and (reviewed_at is None or rendered > reviewed_at)
-        if new_text or new_episode:
+        unanswered = unanswered_notes(episode)
+        if new_text or new_episode or unanswered:
             items.append({
                 "number": meta["number"],
                 "slug": slug,
@@ -58,6 +75,7 @@ def collect(data_dir: Path) -> list[dict]:
                 "new_episode": new_episode,
                 "discussion_edited": edited,
                 "new_discussion": new_text,
+                "unanswered_notes": unanswered,
                 "discussion_file": str(discussion) if discussion.exists() else None,
             })
     return items
