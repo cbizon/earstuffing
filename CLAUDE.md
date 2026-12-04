@@ -47,7 +47,8 @@ everything else.
 - Voice notes come from the Android Auto app in `android/`, via the private
   `earstuffing-notes` bucket. Unmatched notes go to `data/notes/unmatched.md`.
 - `/paper N` opens a paper for discussion. `/inbox` shows replies and episodes added
-  since the last review (state in `data/inbox.json`) and discusses them together.
+  since the last review (state in `data/inbox.json`), plus any note that still
+  has no `## Re: note <id>` reply, and discusses them together.
 - Tests: `uv run pytest` (unit), `uv run pytest -m integration` (real Azure TTS).
 
 ## Runbook: process new papers
