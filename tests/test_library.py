@@ -34,6 +34,19 @@ BIB = """@ARTICLE{Schaffer2021-xy,
   howpublished = "\\url{https://example.org/toolkit.html}",
   note         = "Accessed: 2026-10-16"
 }
+
+@MISC{Escaped2026-ar,
+  title        = "A page whose address BibTeX had to escape",
+  author       = "{Some Group}",
+  year         =  2026,
+  howpublished = "\\url{https://example.org/namo/namo\\_ontology\\_manuscript?a=1\\&b=50\\%25}"
+}
+
+@MISC{Wrapped2026-zz,
+  title        = "A page whose address BibTeX wrapped over two lines",
+  howpublished = "\\url{https://example.org/a/very/long/path/that/bibtex/
+                  wrapped/onto/a/second/line.html}"
+}
 """
 
 
@@ -66,6 +79,17 @@ def test_read_bib(paperpile):
     assert site["type"] == "misc" and site["authors"] == []
     assert site["url"] == "https://example.org/toolkit.html"
     assert library.is_website(site)
+
+
+def test_read_bib_unescapes_urls(paperpile):
+    """Paperpile escapes LaTeX specials inside \\url{}, which would otherwise 404."""
+    entries = {e["key"]: e for e in library.read_bib(paperpile / "Listen.bib")}
+    assert entries["Escaped2026-ar"]["url"] == (
+        "https://example.org/namo/namo_ontology_manuscript?a=1&b=50%25"
+    )
+    assert entries["Wrapped2026-zz"]["url"] == (
+        "https://example.org/a/very/long/path/that/bibtex/wrapped/onto/a/second/line.html"
+    )
 
 
 ARTICLE_HTML = """<html><head><title>Toolkit</title></head><body>
