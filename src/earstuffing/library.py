@@ -19,6 +19,8 @@ PAGE = "page.md"
 UNSAFE_NAME = re.compile(r'[*"\\/<>:|?#^\[\]]')
 # Paperpile puts a website's address in howpublished as \url{...}.
 HOWPUBLISHED_URL = re.compile(r"\\url\{([^}]+)\}")
+# BibTeX backslash-escapes LaTeX's special characters, inside URLs too.
+BIB_ESCAPE = re.compile(r"\\([_&%$#{}])")
 
 
 def slugify(text: str) -> str:
@@ -34,6 +36,15 @@ def normalize_title(text: str) -> str:
 
 def _clean(value: str) -> str:
     return re.sub(r"\s+", " ", value.replace("{", "").replace("}", "")).strip()
+
+
+def _url(value: str) -> str:
+    """Undo BibTeX's escaping and line wrapping to recover a usable address.
+
+    Paperpile writes `namo\\_ontology` for `namo_ontology`, which fetches as a 404.
+    A URL cannot contain whitespace, so BibTeX's line wrapping is dropped outright.
+    """
+    return BIB_ESCAPE.sub(r"\1", re.sub(r"\s+", "", value))
 
 
 def _authors(value: str) -> list[str]:
@@ -67,7 +78,7 @@ def read_bib(bib_file: Path) -> list[dict]:
                 "year": fields.get("year", ""),
                 "venue": fields.get("journal") or fields.get("booktitle") or "",
                 "doi": fields.get("doi", ""),
-                "url": fields.get("url") or (howpublished.group(1) if howpublished else ""),
+                "url": _url(fields.get("url") or (howpublished.group(1) if howpublished else "")),
                 "eprint": fields.get("eprint", ""),
                 "file": fields.get("file", ""),
             }
