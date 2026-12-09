@@ -15,6 +15,7 @@ Review what's new across earstuffing papers, one paper at a time. Never load sev
    - Get this paper's entry only:
      `uv run earstuffing inbox | jq '.[] | select(.slug == "<slug>")'`
    - For a new episode, read its `summary.txt`.
+   - If `discussion_edited` is true, `new_discussion` is the whole file, not new material: the file was edited, so the tool had nothing to diff against. Do not summarize it as new. Work out what is actually new by checking each reply against what the vault already records — the topics, projects and `[[To-do]]` items it links. A note id is a timestamp, so a reply under an old id is usually old; a later entry elsewhere can also supersede one, and then the digest reports the current position, not the superseded one. If nothing is new, give the paper one line saying so and why, and move on.
    - Read whatever else you need to summarize the new discussion faithfully, from this paper only: `meta.json`, `notes.md`, `discussion.md`. Use the Read tool, not shell commands. Don't read the PDF at this stage.
    - Append this paper's section to `data/Inbox.md` straight away:
      - `## [[Paper N]]: <title>`
