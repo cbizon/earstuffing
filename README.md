@@ -100,7 +100,7 @@ data/
     page.md           saved page text, for website entries
     notes.md          transcribed voice notes
     discussion.md     replies and conclusions
-    Paper N - <title>.md   generated hub note; do not edit
+    Paper N.md             generated hub note; do not edit
   topics/<Topic>.md   cross-paper ideas
   projects/<Name>.md  the user's own projects
   notes/unmatched.md  notes that could not be matched to a paper

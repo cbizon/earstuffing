@@ -18,7 +18,7 @@ everything else.
   not in worktrees; `config.py` resolves them from the main checkout via git,
   so the CLI works from any worktree.
 - Episode data: `data/episodes/<slug>/` holding `meta.json`,
-  `script.md`, `summary.txt`, a generated hub note `Paper N - <title>.md`,
+  `script.md`, `summary.txt`, a generated hub note `Paper N.md` (so `[[Paper N]]` resolves),
   `page.md` for website entries (the page's main text, saved by the CLI), and
   once there are voice notes, `notes.md` (transcribed notes) and
   `discussion.md` (replies and conclusions).
