@@ -200,30 +200,31 @@ def test_episode_lifecycle(tmp_path):
 
 
 def test_hub_name_is_obsidian_safe():
+    # The name is exactly what [[Paper N]] links resolve to; the title never enters it.
     meta = {"number": 3, "title": "ATOMIC: An Atlas of [If-Then] Reasoning?  " + "word " * 50}
-    name = library.hub_name(meta)
-    assert name.startswith("Paper 3 - ATOMIC An Atlas of If-Then Reasoning word")
-    assert not library.UNSAFE_NAME.search(name)
-    assert len(name) <= 160 and not name.endswith(" ")
+    assert library.hub_name(meta) == "Paper 3"
 
 
 def test_write_hub(tmp_path):
     meta = {"slug": "x2020", "title": "Old title", "authors": ["A B", "C D"], "year": "2020",
             "venue": "", "doi": "10.1/x", "url": "", "pdf": "/papers/My Paper.pdf"}
     d = library.create_episode(tmp_path, meta)
-    stale = library.write_hub(tmp_path, "x2020")
-    assert stale.name == "Paper 1 - Old title.md"
-    text = stale.read_text()
+    legacy = d / "Paper 1 - Old title.md"
+    legacy.write_text("hub from before hubs were named Paper N")
+    first = library.write_hub(tmp_path, "x2020")
+    assert first.name == "Paper 1.md" and not legacy.exists()
+    text = first.read_text()
     assert text.startswith("---\nnumber: 1\n")
-    assert '  - "Paper 1"' in text and "[PDF](<file:///papers/My%20Paper.pdf>)" in text
+    assert 'aliases:\n  - "Old title"' in text and "[PDF](<file:///papers/My%20Paper.pdf>)" in text
     assert "Script" not in text and "## Discussion" not in text
 
     library.update_meta(tmp_path, "x2020", title="New title", summary="It works.")
     (d / library.SCRIPT).write_text("Hello.")
     (d / library.DISCUSSION).write_text("# Discussion\n")
     hub = library.write_hub(tmp_path, "x2020")
-    assert hub.name == "Paper 1 - New title.md" and not stale.exists()
+    assert hub == first
     text = hub.read_text()
+    assert '  - "New title"' in text and "Old title" not in text
     assert "It works." in text
     assert "> ![[episodes/x2020/script.md]]" in text
     assert "![[episodes/x2020/discussion.md]]" in text and "## Voice notes" not in text

@@ -16,7 +16,6 @@ NOTES = "notes.md"
 DISCUSSION = "discussion.md"
 PAGE = "page.md"
 # Characters Obsidian does not allow in note names.
-UNSAFE_NAME = re.compile(r'[*"\\/<>:|?#^\[\]]')
 # Paperpile puts a website's address in howpublished as \url{...}.
 HOWPUBLISHED_URL = re.compile(r"\\url\{([^}]+)\}")
 # BibTeX backslash-escapes LaTeX's special characters, inside URLs too.
@@ -206,11 +205,13 @@ def cached_audio(audio_cache: Path, slug: str) -> Path:
 
 
 def hub_name(meta: dict) -> str:
-    title = UNSAFE_NAME.sub(" ", meta["title"])
-    title = re.sub(r"\s+", " ", title).strip()
-    if len(title) > 150:
-        title = title[:150].rsplit(" ", 1)[0]
-    return f"Paper {meta['number']} - {title}"
+    """The hub note's file name: `Paper N`, so `[[Paper N]]` links resolve in Obsidian.
+
+    Obsidian resolves links by file name only (aliases just feed autocomplete), so the
+    name must be exactly what notes link to. The title stays out of the name, which also
+    keeps the name stable when a title is corrected.
+    """
+    return f"Paper {meta['number']}"
 
 
 def write_hub(data_dir: Path, slug: str) -> Path:
@@ -221,9 +222,9 @@ def write_hub(data_dir: Path, slug: str) -> Path:
     meta = read_meta(data_dir, slug)
     d = episode_dir(data_dir, slug)
     name = hub_name(meta)
+    # Hubs used to be named `Paper N - <title>.md`; remove any left from then.
     for stale in d.glob(f"Paper {meta['number']} - *.md"):
-        if stale.stem != name:
-            stale.unlink()
+        stale.unlink()
     rel = f"episodes/{slug}"
     props = {
         "number": meta["number"],
@@ -233,7 +234,7 @@ def write_hub(data_dir: Path, slug: str) -> Path:
         "venue": meta.get("venue", ""),
         "doi": meta.get("doi", ""),
         "url": meta.get("url", ""),
-        "aliases": [f"Paper {meta['number']}"],
+        "aliases": [meta["title"]],
         "tags": ["paper"],
     }
     lines = ["---"]
